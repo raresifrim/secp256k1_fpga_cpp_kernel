@@ -30,6 +30,7 @@
 #include <thread>
 #include <unistd.h>
 #include <iomanip>
+#include <boost/algorithm/hex.hpp>
 
 // This extension file is required for stream APIs
 #include "CL/cl_ext_xilinx.h"
@@ -41,14 +42,15 @@ inline int tvdiff(struct timeval *tv0, struct timeval *tv1)
 	return (tv1->tv_sec - tv0->tv_sec) * 1000000 + (tv1->tv_usec - tv0->tv_usec);
 }
 
-#define TEST_RUNS 10
+#define TEST_RUNS 12130
 // pub key is the same for all tests
-const ap_uint<512> pub_key = ap_uint<512>("0xc7b15d2bdf22b4351ecd30e7eedf120124496a68b2280018ca817d1786f191b4b5b5025f28b9dc46339f0c342dceec5f7f36e3ef77e0336657d5c215975368fe");
+std::string pub_key = "c7b15d2bdf22b4351ecd30e7eedf120124496a68b2280018ca817d1786f191b4b5b5025f28b9dc46339f0c342dceec5f7f36e3ef77e0336657d5c215975368fe";
 
-void init_data(std::vector<ap_uint<512>> &inputs,
-			   std::vector<ap_uint<128>> &msgLen,
-			   std::vector<ap_uint<64>> &msg,
-			   std::vector<ap_uint<8>> &output)
+void init_data(std::vector<unsigned char> &signature,
+			   std::vector<unsigned char> &pubkey,
+			   std::vector<unsigned int> &msgLen,
+			   std::vector<unsigned char> &msg,
+			   std::vector<unsigned char> &output)
 {
 
 	std::ifstream myfile("output-cpu.txt");
@@ -59,35 +61,32 @@ void init_data(std::vector<ap_uint<512>> &inputs,
 			std::string mystring;
 			// read msg to verify
 			myfile >> mystring;
-			unsigned int n = 0;
-			ap_uint<64> txt = 0;
-			for (int j = 0; j < mystring.length(); j++)
-			{
-				if (n == 0)
-					txt = 0;
-				txt.range(7 + 8 * n, 8 * n) = (unsigned)mystring[j];
-				n++;
-				if (n == 8)
-				{
-					msg.push_back(txt);
-					n = 0;
-				}
-			}
-			if (n != 0)
-			{
-				msg.push_back(txt);
-			}
-			msgLen.push_back(ap_uint<128>(mystring.length()));
-
+			msgLen.push_back((unsigned int)mystring.length());
+			std::vector<unsigned char> myvector(mystring.begin(), mystring.end());
+			if(msg.size())
+				msg.insert(msg.end(),myvector.begin(),myvector.end());
+			else
+				msg = myvector;
+			
 			// read signature to verify
 			// first will be the digest so we can skip it
 			myfile >> mystring;
 			myfile >> mystring;
 			// signature
-			inputs.push_back(ap_uint<512>(("0x" + mystring).data(), 16));
+			std::vector<unsigned char> bytes;
+			boost::algorithm::unhex(mystring.begin(), mystring.end(), std::back_inserter(bytes));
+			if(signature.size())
+				signature.insert(signature.end(),bytes.begin(),bytes.end());
+			else
+				signature = bytes;
 			// public key
 			// same for all tests
-			inputs.push_back(pub_key);
+			bytes.clear();
+			boost::algorithm::unhex(pub_key.begin(), pub_key.end(), std::back_inserter(bytes));
+			if(pubkey.size())
+				pubkey.insert(pubkey.end(),bytes.begin(),bytes.end());
+			else
+				pubkey = bytes;
 
 			// lastly read the expected output
 			myfile >> mystring;
@@ -96,12 +95,12 @@ void init_data(std::vector<ap_uint<512>> &inputs,
 	}
 }
 
-bool verify(ap_uint<8> *results, std::vector<ap_uint<8>> expected_results)
+bool verify(unsigned char *results, std::vector<unsigned char> expected_results)
 {
 	bool match = true;
 	for (int i = 0; i < TEST_RUNS; i++)
 	{
-		std::cout << results[i];
+		std::cout << (unsigned int)results[i];
 		if (results[i] != expected_results[i])
 		{
 			match = false;
@@ -118,12 +117,13 @@ int test(const char *argv)
 	// Read FPGA binary file
 	auto binaryFile = argv;
 
-	std::vector<ap_uint<512>> input;
-	std::vector<ap_uint<64>> msg;
-	std::vector<ap_uint<128>> msglen;
-	std::vector<ap_uint<8>> output;
+	std::vector<unsigned char> signature;
+	std::vector<unsigned char> pubkey;
+	std::vector<unsigned char> msg;
+	std::vector<unsigned int> msglen;
+	std::vector<unsigned char> output;
 
-	init_data(input, msglen, msg, output);
+	init_data(signature, pubkey, msglen, msg, output);
 
 	struct timeval start_time, end_time;
 
@@ -145,7 +145,8 @@ int test(const char *argv)
 
 	cl::Program program(context, devices, xclBins, NULL, &err);
 
-	cl::Kernel read_kernel(program, "secp256k1_read", &err);
+	cl::Kernel readsignature_kernel(program, "secp256k1_read:{secp256k1_readsignature}", &err);
+	cl::Kernel readpubkey_kernel(program, "secp256k1_read:{secp256k1_readpubkey}", &err);
 	cl::Kernel write_kernel(program, "secp256k1_write", &err);
 	cl::Kernel hash_kernel(program, "secp256k1_sha3", &err);
 
@@ -159,46 +160,54 @@ int test(const char *argv)
 
 	cl::Buffer buffer_output(context,
 							 CL_MEM_ALLOC_HOST_PTR, // CL_MEM_WRITE_ONLY,
-							 sizeof(ap_uint<8>) * TEST_RUNS, NULL);
+							 sizeof(unsigned char) * TEST_RUNS, NULL);
 
-	cl::Buffer buffer_input(context,
+	cl::Buffer buffer_signature(context,
 							CL_MEM_ALLOC_HOST_PTR, // CL_MEM_READ_ONLY,
-							sizeof(ap_uint<512>) * TEST_RUNS * 2, NULL);
+							sizeof(unsigned char) * TEST_RUNS * 64, NULL);
+
+	cl::Buffer buffer_pubkey(context,
+							CL_MEM_ALLOC_HOST_PTR, // CL_MEM_READ_ONLY,
+							sizeof(unsigned char) * TEST_RUNS * 64, NULL);
 
 	cl::Buffer buffer_msg(context,
 						  CL_MEM_ALLOC_HOST_PTR, // CL_MEM_READ_ONLY,
-						  sizeof(ap_uint<64>) * msg.size(), NULL);
+						  sizeof(unsigned char) * msg.size(), NULL);
 
 	cl::Buffer buffer_msglen(context,
 							 CL_MEM_ALLOC_HOST_PTR, // CL_MEM_READ_ONLY,
 							 sizeof(ap_uint<128>) * TEST_RUNS, NULL);
 
-	read_kernel.setArg(0, buffer_input);
-	read_kernel.setArg(2, TEST_RUNS * 2);
+	readsignature_kernel.setArg(0, buffer_signature);
+	readsignature_kernel.setArg(2, TEST_RUNS * 64);
+	readpubkey_kernel.setArg(0, buffer_pubkey);
+	readpubkey_kernel.setArg(2, TEST_RUNS * 64);
 	write_kernel.setArg(1, buffer_output);
-	write_kernel.setArg(2, TEST_RUNS);
+	write_kernel.setArg(2, (unsigned int)TEST_RUNS);
 	hash_kernel.setArg(0, (unsigned int)TEST_RUNS);
-	hash_kernel.setArg(1, (unsigned long)msg.size());
-	hash_kernel.setArg(2, buffer_msg);
-	hash_kernel.setArg(3, buffer_msglen);
+	hash_kernel.setArg(1, buffer_msg);
+	hash_kernel.setArg(2, buffer_msglen);
 
-	ap_uint<512> *ptr_input = (ap_uint<512> *)q.enqueueMapBuffer(buffer_input, CL_TRUE, CL_MAP_WRITE, 0, sizeof(ap_uint<512>) * TEST_RUNS * 2, NULL, NULL, &err);
-	ap_uint<128> *ptr_msglen = (ap_uint<128> *)q.enqueueMapBuffer(buffer_msglen, CL_TRUE, CL_MAP_WRITE, 0, sizeof(ap_uint<128>) * TEST_RUNS, NULL, NULL, &err);
-	ap_uint<64> *ptr_msg = (ap_uint<64> *)q.enqueueMapBuffer(buffer_msg, CL_TRUE, CL_MAP_WRITE, 0, sizeof(ap_uint<64>) * msg.size(), NULL, NULL, &err);
-	ap_uint<8> *ptr_result = (ap_uint<8> *)q.enqueueMapBuffer(buffer_output, CL_TRUE, CL_MAP_READ, 0, sizeof(ap_uint<8>) * TEST_RUNS, NULL, NULL);
+	unsigned char *ptr_pubkey = (unsigned char *)q.enqueueMapBuffer(buffer_pubkey, CL_TRUE, CL_MAP_WRITE, 0, sizeof(unsigned char) * TEST_RUNS * 64, NULL, NULL, &err);
+	unsigned char *ptr_signature = (unsigned char *)q.enqueueMapBuffer(buffer_signature, CL_TRUE, CL_MAP_WRITE, 0, sizeof(unsigned char) * TEST_RUNS * 64, NULL, NULL, &err);
+	unsigned int *ptr_msglen = (unsigned int *)q.enqueueMapBuffer(buffer_msglen, CL_TRUE, CL_MAP_WRITE, 0, sizeof(unsigned int) * TEST_RUNS, NULL, NULL, &err);
+	unsigned char *ptr_msg = (unsigned char *)q.enqueueMapBuffer(buffer_msg, CL_TRUE, CL_MAP_WRITE, 0, sizeof(unsigned char) * msg.size(), NULL, NULL, &err);
+	unsigned char *ptr_result = (unsigned char *)q.enqueueMapBuffer(buffer_output, CL_TRUE, CL_MAP_READ, 0, sizeof(unsigned char) * TEST_RUNS, NULL, NULL);
 
-	std::copy(input.begin(), input.end(), ptr_input);
+	std::copy(signature.begin(), signature.end(), ptr_signature);
+	std::copy(pubkey.begin(), pubkey.end(), ptr_pubkey);
 	std::copy(msglen.begin(), msglen.end(), ptr_msglen);
 	std::copy(msg.begin(), msg.end(), ptr_msg);
 
 	std::cout << "kernel start------" << std::endl;
 	std::cout << "Copying data..." << std::endl;
 	gettimeofday(&start_time, 0);
-	q.enqueueMigrateMemObjects({buffer_input, buffer_msg, buffer_msglen}, 0 /* 0 means from host*/);
+	q.enqueueMigrateMemObjects({buffer_signature, buffer_pubkey, buffer_msg, buffer_msglen}, 0 /* 0 means from host*/);
 	q.finish();
 
 	std::cout << "Launching Kernel..." << std::endl;
-	q.enqueueTask(read_kernel);
+	q.enqueueTask(readsignature_kernel);
+	q.enqueueTask(readpubkey_kernel);
 	q.enqueueTask(hash_kernel);
 	q.enqueueTask(write_kernel);
 	q.finish();

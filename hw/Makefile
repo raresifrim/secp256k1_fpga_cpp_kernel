@@ -77,9 +77,7 @@ CXXFLAGS += -D USE_HBM
 # Kernel compiler global settings
 VPP_FLAGS += --save-temps
 VPP_FLAGS += --hls.jobs 10
-VPP_LDFLAGS += --optimize 2 --vivado.impl.job 10 --vivado.synth.jobs 10
-VPP_LDFLAGS += --advanced.param compiler.userPostSysLinkOverlayTcl=postSysLink.tcl #--vivado.prop run.impl_1.STEPS.PLACE_DESIGN.TCL.PRE=pre_place.tcl --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.TCL.POST=post_route.tcl --vivado.prop run.impl_1.STEPS.PHYS_OPT_DESIGN.TCL.POST=post_popt.tcl --vivado.prop run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=ExtraNetDelay_low --vivado.prop run.impl_1.STEPS.PHYS_OPT_DESIGN.ARGS.DIRECTIVE=AggressiveExplore --vivado.prop run.impl_1.STEPS.ROUTE_DESIGN.ARGS.DIRECTIVE=NoTimingRelaxation
-
+VPP_LDFLAGS += --optimize 2 --vivado.impl.job 16 --vivado.synth.jobs 16
 
 VPP_FLAGS += -I$(XFLIB_DIR)/L1/include
 

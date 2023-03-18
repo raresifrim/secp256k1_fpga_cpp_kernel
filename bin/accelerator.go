@@ -14,23 +14,22 @@
  * limitations under the License.
  */
 
- package main
+package main
 
 // #cgo CFLAGS: -I../sw
 // #cgo LDFLAGS: -L../sw -lsecp256k1
 // #include "secp256k1.h"
- import "C"
- 
- import (
-     "unsafe"
-    "bufio"
-    "fmt"
-    "log"
-    "os"
-    "strings"
-    "encoding/hex"
- )
- 
+import "C"
+
+import (
+	"bufio"
+	"encoding/hex"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+	"unsafe"
+)
 
 func InitAccelerator(xclbinpath string) {
 	xclpath := []byte(xclbinpath)
@@ -39,41 +38,41 @@ func InitAccelerator(xclbinpath string) {
 }
 
 func SendAcceleratorData(msg []byte, signature []byte, pubkey []byte, sizes []C.int, num int) {
-    
-    fpga_num := C.int(num)
+
+	fpga_num := C.int(num)
 	fpga_msg := (*C.uchar)(unsafe.Pointer(&msg[0]))
 	fpga_signature := (*C.uchar)(unsafe.Pointer(&signature[0]))
 	fpga_pubkey := (*C.uchar)(unsafe.Pointer(&pubkey[0]))
 	fpga_sizes := (*C.int)(unsafe.Pointer(&sizes[0]))
-	C.send_data(fpga_msg, fpga_signature, fpga_pubkey, fpga_sizes, fpga_num) 
+	C.send_data(fpga_msg, fpga_signature, fpga_pubkey, fpga_sizes, fpga_num)
 }
 
-func RunAccelerator(){
-        C.run_kernel()
+func RunAccelerator() {
+	C.run_kernel()
 }
 
-func ReadAcceleratorData(num int) ([]byte){
-       rptr := C.get_results(C.int(num))
+func ReadAcceleratorData(num int) []byte {
+	rptr := C.get_results(C.int(num))
 	return C.GoBytes(unsafe.Pointer(rptr), C.int(num))
 }
 
-func test_data(){
+func test_data() {
 
 	pubkey, _ := hex.DecodeString("c7b15d2bdf22b4351ecd30e7eedf120124496a68b2280018ca817d1786f191b4b5b5025f28b9dc46339f0c342dceec5f7f36e3ef77e0336657d5c215975368fe")
-	
+
 	var msg = []byte{}
 	sizes := make([]C.int, num_test)
 	var keys = []byte{}
 	var signatures = []byte{}
 
 	file, err := os.Open("../hw/output-cpu.txt")
-    if err != nil {
-        log.Fatal(err)
-    }
-    defer file.Close()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer file.Close()
 
-    scanner := bufio.NewScanner(file)
-    
+	scanner := bufio.NewScanner(file)
+
 	for i := 0; i < num_test; i++ {
 		scanner.Scan()
 		txt := []byte(scanner.Text())
@@ -86,7 +85,6 @@ func test_data(){
 		txt2hex, _ := hex.DecodeString(txt2)
 		signatures = append(signatures, txt2hex...)
 
-
 		if err := scanner.Err(); err != nil {
 			log.Fatal(err)
 		}
@@ -94,20 +92,18 @@ func test_data(){
 	SendAcceleratorData(msg, signatures, keys, sizes, num_test)
 	RunAccelerator()
 	results := ReadAcceleratorData(num_test)
-	fmt.Println("FPGA results:", results)	
+	fmt.Println("FPGA results:", results)
 }
-
 
 const num_test = 10000
 
 func main() {
 
-	InitAccelerator("krnl_hdb_u55n.xclbin")
+	//InitAccelerator("krnl_hdb_u55n.xclbin")
+	InitAccelerator("krnl_hdb.xclbin")
 
 	//simulate 3 consecutive batches sent to the FPGA
 	test_data()
 	test_data()
 	test_data()
 }
- 
- 

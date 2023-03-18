@@ -5,23 +5,34 @@
 #include <hls_stream.h>
 
 extern "C" {
-void secp256k1_datamerge(hls::stream<ap_axiu<512, 0, 0, 0>>& rx,
+void secp256k1_datamerge(hls::stream<ap_axiu<8, 0, 0, 0>>& signature,
+                        hls::stream<ap_axiu<8, 0, 0, 0>>& pubkey,
                         hls::stream<ap_axiu<256, 0, 0, 0>>& digest,
                         hls::stream<ap_axiu<1280, 0, 0, 0>>& tx) {
 
 #pragma HLS interface ap_ctrl_none port=return //free running kernel
 
-#pragma HLS stream variable=rx type=fifo depth=32
+#pragma HLS stream variable=signature type=fifo depth=256
+#pragma HLS stream variable=pubkey type=fifo depth=256
 #pragma HLS stream variable=digest type=fifo depth=16
 #pragma HLS stream variable=tx type=fifo depth=16
+#pragma HLS dataflow
+    
+    ap_axiu<8, 0, 0, 0> v_input1;
+    ap_uint<512> element1;
+    for(int i=63; i>=0; i--){
+        v_input1 = signature.read(); //blocking read so it will stall until there is something in the stream
+        element1(i*8 + 7, i*8) = v_input1.data;
+    }
 
-    ap_axiu<512, 0, 0, 0> v_input1 = rx.read(); //blocking read so it will stall until there is something in the stream
-    ap_uint<512> element1 = v_input1.data;
+    ap_axiu<8, 0, 0, 0> v_input2;
+    ap_uint<512> element2;
+    for(int i=63; i>=0; i--){
+        v_input2 = pubkey.read();
+        element2(i*8 + 7, i*8) = v_input2.data;
+    }
 
-    ap_axiu<512, 0, 0, 0> v_input2 = rx.read();
-    ap_uint<512> element2 = v_input2.data;
-
-    ap_axiu<256, 0, 0, 0> v_input3 = digest.read(); //the hashed message will be the last one as it has a delay until it is hashed
+    ap_axiu<256, 0, 0, 0> v_input3 = digest.read();
     ap_uint<256> element3 = v_input3.data;
 
     ap_axiu<1280, 0, 0, 0> v_output;

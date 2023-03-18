@@ -22,20 +22,31 @@
 #include <hls_stream.h>
 #include "xf_security/sha3.hpp"
 
-void readLenM2S(unsigned int n, ap_uint<128>* msgLen, hls::stream<ap_uint<128>>& msgLenStrm, hls::stream<bool>& endMsgLenStrm) {
+void readM2S(unsigned int n, unsigned int* msgLen, unsigned char* msg, hls::stream<ap_uint<128>>& msgLenStrm, hls::stream<ap_uint<64>>& msgStrm, hls::stream<bool>& endMsgLenStrm) {
 	// n is the size of msgLen array (== num)
-    for (unsigned int i = 0; i < n; i++) {
-		msgLenStrm.write(msgLen[i]);
-    	endMsgLenStrm.write(0);
-    }
+    unsigned int mgs_index = 0;
+	for (unsigned int i = 0; i < n; i++) {
+		msgLenStrm.write(ap_uint<128>(msgLen[i]));
+		endMsgLenStrm.write(0);
+		ap_uint<4> n = 0;
+		ap_uint<64> word = 0; 
+		for(unsigned int j=0; j< msgLen[i]; j++){
+			word.range(7 + 8 * n, 8 * n) = msg[mgs_index + j];
+			n++;
+			if (n == 8)
+			{
+				msgStrm.write(word);
+				n = 0;
+				word = 0;
+			}
+		}
+		if (n != 0)
+		{
+			msgStrm.write(word);
+		}
+		mgs_index += msgLen[i];
+	}
     endMsgLenStrm.write(1);
-}
-
-void readDataM2S(unsigned long n, ap_uint<64>* msg, hls::stream<ap_uint<64>>& msgStrm) {
-	// n is the size of msg array (== size)
-	for (unsigned long i = 0; i < n; i++) {
-		msgStrm.write(msg[i]);		
-	}	
 }
 
 void writeS2M(unsigned int n, hls::stream<ap_uint<256>>& digestStrm, hls::stream<bool>& endDigestStrm, hls::stream<ap_axiu<256, 0, 0, 0>>& digest) {
@@ -61,11 +72,11 @@ void writeS2M(unsigned int n, hls::stream<ap_uint<256>>& digestStrm, hls::stream
  * msgLen - input message lengths (elements)
  * digest - output (32 bytes = 256 bits per digest)
  */
-extern "C" void secp256k1_sha3(unsigned int num, unsigned long size, ap_uint<64>* msg, ap_uint<128>* msgLen, hls::stream<ap_axiu<256, 0, 0, 0>>& digest) {
+extern "C" void secp256k1_sha3(unsigned int num, unsigned char* msg, unsigned int* msgLen, hls::stream<ap_axiu<256, 0, 0, 0>>& digest) {
 
 #pragma HLS INTERFACE m_axi offset = slave latency = 64 \
 	num_write_outstanding = 16 num_read_outstanding = 16 \
-	max_write_burst_length = 64 max_read_burst_length = 64 \    
+	max_write_burst_length = 64 max_read_burst_length = 256 \    
     bundle = gmem0 port = msg
 #pragma HLS INTERFACE m_axi offset = slave latency = 64 \
 	num_write_outstanding = 16 num_read_outstanding = 16 \
@@ -73,7 +84,6 @@ extern "C" void secp256k1_sha3(unsigned int num, unsigned long size, ap_uint<64>
     bundle = gmem1 port = msgLen
 
 #pragma HLS INTERFACE s_axilite port = num bundle = control
-#pragma HLS INTERFACE s_axilite port = size bundle = control
 #pragma HLS INTERFACE s_axilite port = msg bundle = control
 #pragma HLS INTERFACE s_axilite port = msgLen bundle = control
 #pragma HLS INTERFACE s_axilite port = return bundle = control
@@ -85,13 +95,12 @@ extern "C" void secp256k1_sha3(unsigned int num, unsigned long size, ap_uint<64>
 	hls::stream<ap_uint<256> > digestStrm("s4");
 	hls::stream<bool> endDigestStrm("s5");
 
-#pragma HLS stream variable = msgStrm depth = 128
+#pragma HLS stream variable = msgStrm depth = 32
 #pragma HLS stream variable = msgLenStrm depth = 16
 #pragma HLS stream variable = endMsgLenStrm depth = 16
 #pragma HLS stream variable = endDigestStrm depth = 16
 
-    readDataM2S(size, msg, msgStrm);
-	readLenM2S(num, msgLen, msgLenStrm, endMsgLenStrm);
+    readM2S(num, msgLen, msg, msgLenStrm, msgStrm, endMsgLenStrm);
 	xf::security::sha3_256(msgStrm, msgLenStrm, endMsgLenStrm, digestStrm, endDigestStrm);
 	writeS2M(num, digestStrm, endDigestStrm, digest);
 }
