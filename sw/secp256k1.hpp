@@ -32,21 +32,18 @@
 
 
 typedef struct {
-    cl::Kernel read_kernel;
+    cl::Kernel readsignature_kernel;
+    cl::Kernel readpubkey_kernel;
     cl::Kernel write_kernel;
     cl::Kernel hash_kernel;
     cl::CommandQueue queue;
     cl::Context context;
     cl::Buffer buffer_msg;
     cl::Buffer buffer_msglen;
-    cl::Buffer buffer_input;
+    cl::Buffer buffer_signature;
+    cl::Buffer buffer_pubkey;
     cl::Buffer buffer_result;
 } KernelQueue;
-
-extern ap_uint<512>* ptr_input;
-extern ap_uint<64>* ptr_msg;
-extern ap_uint<128>* ptr_msglen;
-extern ap_uint<8>* ptr_result;
 
 extern KernelQueue kq;
 
