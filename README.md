@@ -14,6 +14,8 @@ The C++ Kernel was optimezed and configured to work for two FPGA platforms at th
 
 The current implementation also includes the sha3 hash function from the Vitis library as we assume that the messages that will be verified are not hashed.
 
-We reached about 11170 verifications/second on average on the Varium FPGA and about 12200 verifications/second on the Alveo U250 FPGA, both running at 125MHz. From the best of our knowledge this implementation is faster than the current [state of the art](https://arxiv.org/pdf/2112.02229.pdf)  
+We reached a maximum of 12150 verifications/second on both the Varium FPGA and the Alveo U250 FPGA, both running at 125MHz. From the best of our knowledge this implementation is faster than the current [state of the art](https://arxiv.org/pdf/2112.02229.pdf)  
 
 An article is in work at the moment in order to explain the contributions that we have brought in order to reach these results.
+
+This work was supported in part by AMD under the Heterogeneous Accelerated Compute Clusters (HACC) program (formerly known as the XACC program - Xilinx Adaptive Compute Cluster program). We would like to thank them for providing us access to the Alveo U250 platform.

@@ -100,7 +100,7 @@ const num_test = 10000
 func main() {
 
 	//InitAccelerator("krnl_hdb_u55n.xclbin")
-	InitAccelerator("krnl_hdb.xclbin")
+	InitAccelerator("krnl_hdb_u55n.xclbin")
 
 	//simulate 3 consecutive batches sent to the FPGA
 	test_data()

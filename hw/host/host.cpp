@@ -42,7 +42,7 @@ inline int tvdiff(struct timeval *tv0, struct timeval *tv1)
 	return (tv1->tv_sec - tv0->tv_sec) * 1000000 + (tv1->tv_usec - tv0->tv_usec);
 }
 
-#define TEST_RUNS 12130
+#define TEST_RUNS 12150
 // pub key is the same for all tests
 std::string pub_key = "c7b15d2bdf22b4351ecd30e7eedf120124496a68b2280018ca817d1786f191b4b5b5025f28b9dc46339f0c342dceec5f7f36e3ef77e0336657d5c215975368fe";
 
