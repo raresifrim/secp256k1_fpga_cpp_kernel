@@ -1,9 +1,0 @@
-{
-    "files.associations": {
-        "*.tcc": "cpp",
-        "iostream": "cpp",
-        "vector": "cpp",
-        "iosfwd": "cpp"
-    },
-    "git.ignoreLimitWarning": true
-}

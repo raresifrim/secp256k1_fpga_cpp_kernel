@@ -66,7 +66,7 @@ HOST_SRCS += host/host.cpp
 HOST_SRCS += ../ext/xcl2.cpp
 CXXFLAGS += -I$(XFLIB_DIR)/L1/include
 CXXFLAGS += -Ihost
-CXXFLAGS += -Ikernel
+CXXFLAGS += -Ikernel_u250
 CXXFLAGS += -I../ext
 CXXFLAGS += -I$(XFLIB_DIR)/../utils/L1/include
 
@@ -75,7 +75,7 @@ CXXFLAGS += -fmessage-length=0
 ############################## Setting up Kernel Variables ##############################
 # Kernel compiler global settings
 VPP_FLAGS += --save-temps
-VPP_FLAGS += --hls.jobs 10
+VPP_FLAGS += --hls.jobs 24
 VPP_LDFLAGS += --optimize 2 --vivado.impl.job 24 --vivado.synth.jobs 24
 
 VPP_FLAGS += -I$(XFLIB_DIR)/L1/include
@@ -97,51 +97,57 @@ build: check-vitis check-device $(BUILD_DIR)/krnl_hdb.xclbin
 xclbin: build
 
 ############################## Setting Rules for Binary Containers (Building Kernels) ##############################
-$(TEMP_DIR)/secp256k1_sha3.xo: kernel/secp256k1_sha3.cpp
+$(TEMP_DIR)/secp256k1_sha3.xo: kernel_u250/secp256k1_sha3.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_sha3 --hls.clock 125000000:secp256k1_sha3 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_read.xo: kernel/secp256k1_memread.cpp
+$(TEMP_DIR)/secp256k1_read.xo: kernel_u250/secp256k1_memread.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_read --hls.clock 125000000:secp256k1_read --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_write.xo: kernel/secp256k1_memwrite.cpp
+$(TEMP_DIR)/secp256k1_write.xo: kernel_u250/secp256k1_memwrite.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_write --hls.clock 125000000:secp256k1_write --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_addjacobian.xo: kernel/secp256k1_addjacobian.cpp
+$(TEMP_DIR)/secp256k1_addjacobian.xo: kernel_u250/secp256k1_addjacobian.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_addjacobian --hls.clock 125000000:secp256k1_addjacobian --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_datamerge.xo: kernel/secp256k1_datamerge.cpp
+$(TEMP_DIR)/secp256k1_datamerge.xo: kernel_u250/secp256k1_datamerge.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_datamerge --hls.clock 125000000:secp256k1_datamerge --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_dotproduct1.xo: kernel/secp256k1_dotproduct1.cpp
+$(TEMP_DIR)/secp256k1_dotproduct1.xo: kernel_u250/secp256k1_dotproduct1.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct1 --hls.clock 125000000:secp256k1_dotproduct1 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_dotproduct2.xo: kernel/secp256k1_dotproduct2.cpp
+$(TEMP_DIR)/secp256k1_dotproduct2.xo: kernel_u250/secp256k1_dotproduct2.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct2 --hls.clock 125000000:secp256k1_dotproduct2 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_dotproduct12.xo: kernel/secp256k1_dotproduct12.cpp
+$(TEMP_DIR)/secp256k1_dotproduct12.xo: kernel_u250/secp256k1_dotproduct12.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct12 --hls.clock 125000000:secp256k1_dotproduct12 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_dotproduct22.xo: kernel/secp256k1_dotproduct22.cpp
+$(TEMP_DIR)/secp256k1_dotproduct22.xo: kernel_u250/secp256k1_dotproduct22.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct22 --hls.clock 125000000:secp256k1_dotproduct22 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_modinvn.xo: kernel/secp256k1_modinvn.cpp
+$(TEMP_DIR)/secp256k1_dotproduct13.xo: kernel_u250/secp256k1_dotproduct13.cpp
+	mkdir -p $(TEMP_DIR)
+	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct13 --hls.clock 125000000:secp256k1_dotproduct13 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
+$(TEMP_DIR)/secp256k1_dotproduct23.xo: kernel_u250/secp256k1_dotproduct23.cpp
+	mkdir -p $(TEMP_DIR)
+	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_dotproduct23 --hls.clock 125000000:secp256k1_dotproduct23 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
+$(TEMP_DIR)/secp256k1_modinvn.xo: kernel_u250/secp256k1_modinvn.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_modinvn --hls.clock 125000000:secp256k1_modinvn --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_modinvp.xo: kernel/secp256k1_modinvp.cpp
+$(TEMP_DIR)/secp256k1_modinvp.xo: kernel_u250/secp256k1_modinvp.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_modinvp --hls.clock 125000000:secp256k1_modinvp --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_prodmod1.xo: kernel/secp256k1_prodmod1.cpp
+$(TEMP_DIR)/secp256k1_prodmod1.xo: kernel_u250/secp256k1_prodmod1.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_prodmod1 --hls.clock 125000000:secp256k1_prodmod1 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_prodmod2.xo: kernel/secp256k1_prodmod2.cpp
+$(TEMP_DIR)/secp256k1_prodmod2.xo: kernel_u250/secp256k1_prodmod2.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_prodmod2 --hls.clock 125000000:secp256k1_prodmod2 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
-$(TEMP_DIR)/secp256k1_prodmodp4.xo: kernel/secp256k1_prodmodp4.cpp
+$(TEMP_DIR)/secp256k1_prodmodp4.xo: kernel_u250/secp256k1_prodmodp4.cpp
 	mkdir -p $(TEMP_DIR)
 	v++ -c $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) -k secp256k1_prodmodp4 --hls.clock 125000000:secp256k1_prodmodp4 --temp_dir $(TEMP_DIR)  -I'$(<D)' -o'$@' '$<'
 
 
-$(BUILD_DIR)/krnl_hdb.xclbin:$(TEMP_DIR)/secp256k1_sha3.xo $(TEMP_DIR)/secp256k1_read.xo $(TEMP_DIR)/secp256k1_write.xo $(TEMP_DIR)/secp256k1_addjacobian.xo $(TEMP_DIR)/secp256k1_datamerge.xo $(TEMP_DIR)/secp256k1_dotproduct1.xo $(TEMP_DIR)/secp256k1_dotproduct2.xo $(TEMP_DIR)/secp256k1_dotproduct12.xo $(TEMP_DIR)/secp256k1_dotproduct22.xo $(TEMP_DIR)/secp256k1_modinvn.xo $(TEMP_DIR)/secp256k1_modinvp.xo $(TEMP_DIR)/secp256k1_prodmod1.xo $(TEMP_DIR)/secp256k1_prodmod2.xo $(TEMP_DIR)/secp256k1_prodmodp4.xo
+$(BUILD_DIR)/krnl_hdb.xclbin:$(TEMP_DIR)/secp256k1_sha3.xo $(TEMP_DIR)/secp256k1_read.xo $(TEMP_DIR)/secp256k1_write.xo $(TEMP_DIR)/secp256k1_addjacobian.xo $(TEMP_DIR)/secp256k1_datamerge.xo $(TEMP_DIR)/secp256k1_dotproduct1.xo $(TEMP_DIR)/secp256k1_dotproduct2.xo $(TEMP_DIR)/secp256k1_dotproduct12.xo $(TEMP_DIR)/secp256k1_dotproduct22.xo $(TEMP_DIR)/secp256k1_dotproduct13.xo $(TEMP_DIR)/secp256k1_dotproduct23.xo $(TEMP_DIR)/secp256k1_modinvn.xo $(TEMP_DIR)/secp256k1_modinvp.xo $(TEMP_DIR)/secp256k1_prodmod1.xo $(TEMP_DIR)/secp256k1_prodmod2.xo $(TEMP_DIR)/secp256k1_prodmodp4.xo
 	mkdir -p $(BUILD_DIR)
 	v++ -l $(VPP_FLAGS) $(VPP_LDFLAGS) -t $(TARGET) --platform $(PLATFORM) --temp_dir $(TEMP_DIR) -o'$(LINK_OUTPUT)' --kernel_frequency 125 --config conn_u250.cfg  $(+)
 	v++ -p $(LINK_OUTPUT) $(VPP_FLAGS) -t $(TARGET) --platform $(PLATFORM) --package.out_dir $(PACKAGE_OUT) -o $(BUILD_DIR)/krnl_hdb.xclbin
