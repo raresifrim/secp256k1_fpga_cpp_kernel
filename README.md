@@ -10,11 +10,11 @@ This is less than the OpenSSL implementation on CPU which reaches about 2300 ver
 
 The goal was to increase the throughput of the FPGA C++ Kernel as part of the research for an accelerated hybrid blockchain database. The main project can be found [here](https://github.com/dloghin/accelerated-hybrid-blockchain-database) 
 
-The C++ Kernel was optimezed and configured to work for two FPGA platforms at the moment: The Varium C1100 (U55N) and the Alveo U250. 
+The C++ Kernel was optimezed and configured to work for two FPGA platforms at the moment: The Varium C1100 (U55N) and the Alveo U250. There are two versions of the design, one with two pipeline stages for the point multiplication step for Varium C1100 and one with three stages pipeline stages for Alveo U250. Other than that the rest of the C++ kernels are the same for the two boards.
 
 The current implementation also includes the sha3 hash function from the Vitis library as we assume that the messages that will be verified are not hashed.
 
-We reached a maximum of 12150 verifications/second on both the Varium FPGA and the Alveo U250 FPGA, both running at 125MHz. From the best of our knowledge this implementation is faster than the current [state of the art](https://arxiv.org/pdf/2112.02229.pdf)  
+We reached a maximum of 12150 verifications/second the Varium FPGA and 18060 verifications/second on the Alveo U250 FPGA, both running at 125MHz. From the best of our knowledge this implementation is faster than the current [state of the art](https://arxiv.org/pdf/2112.02229.pdf)  
 
 An article is in work at the moment in order to explain the contributions that we have brought in order to reach these results.
 

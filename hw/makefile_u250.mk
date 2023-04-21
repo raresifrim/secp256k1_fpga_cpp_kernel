@@ -167,7 +167,7 @@ ifeq ($(TARGET),$(filter $(TARGET),sw_emu hw_emu))
 	XCL_EMULATION_MODE=$(TARGET) $(EXECUTABLE) $(CMD_ARGS)
 else
 	cp $(EXECUTABLE) /data/rares_ifrim/test_u250
-	cp $(CMD_ARGS) /data/rares_ifrim/test_u250
+	cp ../bin/krnl_hdb_u250.xclbin /data/rares_ifrim/test_u250
 	sbatch -p u250_4 run_kernel.sh
 #       $(EXECUTABLE) $(CMD_ARGS)
 endif

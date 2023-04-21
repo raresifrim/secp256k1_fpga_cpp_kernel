@@ -150,7 +150,6 @@ void doubleJacobian23(ap_uint<256> X1, ap_uint<256> Y1, ap_uint<256> Z1, ap_uint
 
     ap_uint<256> N,E,B,L,S,M;
     ap_uint<256> tmp1,tmp2,tmp3,tmp4,tmp5,tmp6,tmp7,tmp8,tmp9,tmp10,tmp11;
-    ap_uint<4> state = 0;
     
     productMod_p23(Z1, Z1, N); productMod_p23(Y1, Y1, E);
     productMod_p23(X1, X1, B); productMod_p23(E, E, L); addMod23(X1, E, tmp1);

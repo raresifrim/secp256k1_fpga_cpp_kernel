@@ -164,7 +164,7 @@ void doubleJacobian12(ap_uint<256> X1, ap_uint<256> Y1, ap_uint<256> Z1, ap_uint
     subMod12(tmp10, tmp11, Z2);
 }
 
-void dotProduct12(ap_uint<85> s, ap_uint<256> X, ap_uint<256> Y, ap_uint<256> Z, ap_uint<256>& x, ap_uint<256>& y, ap_uint<256>& z){
+void dotProduct12(ap_uint<85> s, ap_uint<256>& X, ap_uint<256>& Y, ap_uint<256>& Z, ap_uint<256>& x, ap_uint<256>& y, ap_uint<256>& z){
 
 #pragma HLS inline
 
@@ -220,7 +220,7 @@ void secp256k1_dotproduct12(hls::stream<ap_axiu<1962, 0, 0, 0>>& rx,
     result(255,0) = z;
     result(511,256) = y;
     result(767,512) = x;
-    result(1023,768) = element(511,256); //r
+    result(1023,768) = element(1023,768); //r
     result(1108,1024) = element(1193,1109); //other half of u1
     result(1364,1109) = Z; //tempZ
     result(1620,1365) = Y; //tempY

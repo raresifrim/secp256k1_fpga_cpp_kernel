@@ -150,7 +150,6 @@ void doubleJacobian22(ap_uint<256> X1, ap_uint<256> Y1, ap_uint<256> Z1, ap_uint
 
     ap_uint<256> N,E,B,L,S,M;
     ap_uint<256> tmp1,tmp2,tmp3,tmp4,tmp5,tmp6,tmp7,tmp8,tmp9,tmp10,tmp11;
-    ap_uint<4> state = 0;
     
     productMod_p22(Z1, Z1, N); productMod_p22(Y1, Y1, E);
     productMod_p22(X1, X1, B); productMod_p22(E, E, L); addMod22(X1, E, tmp1);
